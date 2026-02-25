@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Vigilancia — Escuela de Matemáticas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    :root {
+      --brand: #1a3f6f;
+      --brand-light: #2563a8;
+      --accent: #f59e0b;
+    }
+
+    body {
+      background: #f0f4f8;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .navbar {
+      background: var(--brand) !important;
+    }
+
+    .navbar-brand {
+      font-weight: 700;
+    }
+
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    }
+
+    .card-header {
+      background: var(--brand);
+      color: #fff;
+      border-radius: 12px 12px 0 0 !important;
+      font-weight: 600;
+    }
+
+    .badge-vigilancias {
+      background: var(--brand);
+      color: #fff;
+      font-size: .9rem;
+      min-width: 2.4rem;
+      border-radius: 20px;
+      padding: .3em .7em;
+      transition: transform .25s, background .25s;
+      display: inline-block;
+    }
+
+    .badge-vigilancias.bump {
+      background: var(--accent);
+      transform: scale(1.35);
+    }
+
+    #monitors-table th {
+      background: #e8eef5;
+      color: var(--brand);
+      font-size: .85rem;
+    }
+
+    .monitor-row:hover {
+      background: #eef2fb;
+    }
+
+    #history-table th {
+      background: #fff3cd;
+      font-size: .82rem;
+    }
+
+    #search-results .list-group-item {
+      border-radius: 8px !important;
+      margin-bottom: 4px;
+    }
+
+    #search-results .list-group-item:hover {
+      background: #eef2fb;
+    }
+
+    .alert-flash {
+      animation: slideIn .3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .htmx-indicator {
+      display: none;
+    }
+
+    .htmx-request .htmx-indicator {
+      display: inline-block;
+    }
+
+    /* ── Decoración matemática en el navbar ── */
+    .navbar {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .math-deco {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      font-size: 2rem;
+      color: #fff;
+      opacity: 0.07;
+      letter-spacing: .5rem;
+      white-space: nowrap;
+      overflow: hidden;
+      animation: mathDrift 60s linear infinite;
+    }
+
+    @keyframes mathDrift {
+      0% {
+        transform: translateX(0);
+      }
+
+      50% {
+        transform: translateX(-3%);
+      }
+
+      100% {
+        transform: translateX(0);
+      }
+    }
+
+    .navbar-subtitle {
+      font-size: .72rem;
+      opacity: .75;
+      letter-spacing: .04em;
+      display: block;
+      line-height: 1;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══ NAVBAR ══════════════════════════════════════════════════════════════ -->
+  <nav class="navbar navbar-dark mb-4">
+    <!-- Símbolos matemáticos decorativos -->
+    <div class="math-deco" aria-hidden="true">
+      ∫ ∑ π √ ∂ Δ ∞ α β λ ∇ ≠ ≤ ≥ ∈ ℝ ∀ ∃ ∫ ∑ π √ ∂ Δ ∞ α β λ ∇
+    </div>
+    <div class="container-fluid">
+      <span class="navbar-brand">
+        <i class="bi bi-journal-check me-2"></i>Sistema de Vigilancia
+        <span class="navbar-subtitle">Escuela de Matemáticas</span>
+      </span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="text-white-50 small d-none d-md-inline">
+          <i class="bi bi-people-fill me-1"></i>{{ total_monitors }} monitores
+        </span>
+        <button class="btn btn-outline-light btn-sm" onclick="window.location='/'">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refrescar
+        </button>
+        <button class="btn btn-warning btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#importMonitorsModal">
+          <i class="bi bi-people me-1"></i>Importar Monitores
+        </button>
+        <button class="btn btn-info btn-sm fw-semibold text-white" data-bs-toggle="modal"
+          data-bs-target="#subjectsModal">
+          <i class="bi bi-book me-1"></i>Gestionar Materias
+        </button>
+        <a href="/report" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </a>
+        <div class="vr bg-white opacity-25 mx-1"></div>
+        <button class="btn btn-sm fw-bold" style="background:#dc2626;color:#fff;border:none;" data-bs-toggle="modal"
+          data-bs-target="#resetModal" title="Borra TODOS los datos y empieza el semestre desde cero">
+          <i class="bi bi-arrow-repeat me-1"></i>Nuevo Semestre
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══ MODAL: CONFIRMAR NUEVO SEMESTRE ═══════════════════════════════════════ -->
+  <div class="modal fade" id="resetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-danger">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Nuevo Semestre — Borrar Todo</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger mb-3">
+            <strong>⚠️ Esta acción es irreversible.</strong><br>
+            Se borrarán <strong>todos los monitores, asignaciones, disponibilidades y materias</strong>.
+            Después deberás cargar el Excel del nuevo semestre.
+          </div>
+          <label class="form-label fw-semibold">Escribe <code>CONFIRMAR</code> para continuar:</label>
+          <input type="text" id="reset-confirm-input" class="form-control" placeholder="CONFIRMAR" autocomplete="off" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" id="reset-confirm-btn" class="btn btn-danger fw-bold" disabled
+            onclick="resetSemester()">
+            <i class="bi bi-trash3-fill me-1"></i>Borrar todo y empezar de cero
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid px-4">
+
+    <!-- Flash messages -->
+    {% if import_error %}
+    <div class="alert alert-danger alert-dismissible alert-flash fade show">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ import_error }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+    {% if import_success %}
+    <div class="alert alert-success alert-dismissible alert-flash fade show">
+      <i class="bi bi-check-circle-fill me-2"></i>{{ import_success }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+
+      <!-- ════ COLUMNA PRINCIPAL ══════════════════════════════════════════════ -->
+      <div class="col-lg-8">
+
+        <!-- Filtros -->
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-funnel-fill me-2"></i>Buscar Monitores Disponibles</div>
+          <div class="card-body">
+            <form method="get" action="/" class="row g-3 align-items-end" id="filter-form">
+              <!-- Materia (desplegable) -->
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted">MATERIA</label>
+                <select name="subject" class="form-select" id="subject-select">
+                  <option value="">— Todas las materias —</option>
+                  {% for s in subjects %}
+                  <option value="{{ s }}" {% if filter_subject==s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                {% if not subjects %}
+                <div class="form-text text-warning">
+                  <i class="bi bi-exclamation-circle me-1"></i>
+                  Sin materias. <a href="#" data-bs-toggle="modal" data-bs-target="#subjectsModal">Agregar</a>
+                </div>
+                {% endif %}
+              </div>
+              <!-- Día -->
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">DÍA</label>
+                <select name="day" class="form-select" id="day-select">
+                  <option value="">— Todos —</option>
+                  {% for d in days %}
+                  <option value="{{ d }}" {% if filter_day==d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <!-- Franja -->
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">FRANJA HORARIA</label>
+                <select name="slot" class="form-select" id="slot-select">
+                  <option value="">— Todas —</option>
+                  {% for s in slots %}
+                  <option value="{{ s }}" {% if filter_slot==s %}selected{% endif %}>
+                    {{ slot_labels[s] }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <!-- Botones -->
+              <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                  <i class="bi bi-search me-1"></i>Buscar
+                </button>
+                <a href="/" class="btn btn-outline-secondary" title="Limpiar filtros">
+                  <i class="bi bi-x-circle"></i>
+                </a>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Banner de sesión actual — aparece tras la primera asignación -->
+        <div id="session-banner" class="alert alert-success mb-4" style="display:none !important;" data-session-key="">
+          <div class="d-flex align-items-center justify-content-between">
+            <span>
+              <i class="bi bi-check-circle-fill me-2"></i>
+              <strong id="session-count-label">0</strong> monitor(es) asignado(s) en esta sesión.
+              <span class="text-success-emphasis small ms-2">
+                Sigue asignando los que necesites y cuando termines haz clic en Finalizar.
+              </span>
+            </span>
+            <div class="d-flex align-items-center gap-2 ms-3 flex-shrink-0">
+              <button onclick="descargarPDF()" class="btn btn-danger btn-sm fw-semibold"
+                title="Descarga el PDF de esta sesión sin cerrarla">
+                <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+              </button>
+              <button onclick="descargarCorreos()" class="btn btn-sm fw-semibold" style="background:#0ea5e9;color:#fff;"
+                title="Descarga la lista de correos sin cerrar la sesión">
+                <i class="bi bi-envelope-fill me-1"></i>Correos
+              </button>
+              <button onclick="finalizarSesion()" class="btn btn-success btn-sm fw-semibold"
+                title="Marca la sesión como terminada y limpia la pantalla">
+                <i class="bi bi-check2-circle me-1"></i>Finalizar asignación
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de monitores disponibles -->
+        <div class="card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-person-lines-fill me-2"></i>Monitores Disponibles</span>
+            <span class="badge bg-light text-dark">{{ monitors|length }} resultados</span>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0" id="monitors-table">
+                <thead>
+                  <tr>
+                    <th>Apellidos y Nombres</th>
+                    <th>Email</th>
+                    <th class="text-center">Vigilancias</th>
+                    <th class="text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="monitors-tbody">
+                  {% if monitors %}
+                  {% for m in monitors %}
+                  <tr class="monitor-row" id="monitor-row-{{ m.id }}">
+                    <td><strong>{{ m.last_name }}</strong>, {{ m.first_name }}</td>
+                    <td class="text-muted small">{{ m.email }}</td>
+                    <td class="text-center">
+                      <span class="badge-vigilancias" id="counter-{{ m.id }}">{{ m.current_total_vigilancias }}</span>
+                    </td>
+                    <td class="text-center">
+                      <button class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal"
+                        data-bs-target="#assignModal" data-monitor-id="{{ m.id }}"
+                        data-monitor-name="{{ m.last_name }}, {{ m.first_name }}" data-filter-day="{{ filter_day }}"
+                        data-filter-slot="{{ filter_slot }}" data-filter-subject="{{ filter_subject }}"
+                        onclick="prepareAssignModal(this)">
+                        <i class="bi bi-clipboard2-check me-1"></i>Asignar
+                      </button>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                  {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-5">
+                      <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                      {% if filter_day or filter_slot or filter_subject %}
+                      No hay monitores disponibles con ese filtro.
+                      {% else %}
+                      Aplica un filtro o importa el Excel para ver monitores.
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial -->
+        <div class="card">
+          <div class="card-header"><i class="bi bi-clock-history me-2"></i>Últimas Asignaciones</div>
+          <div class="card-body p-0">
+            <div id="history-container">
+              {% with last_assignments=last_assignments, slot_labels=slot_labels %}
+              {% include "partials/history_table.html" %}
+              {% endwith %}
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /col-lg-8 -->
+
+      <!-- ════ COLUMNA LATERAL — Historial por Monitor ═══════════════════════ -->
+      <div class="col-lg-4">
+        <div class="card sticky-top" style="top: 1rem;">
+          <div class="card-header"><i class="bi bi-person-magnify me-2"></i>Historial por Monitor</div>
+          <div class="card-body">
+            <p class="text-muted small mb-3">Busca por apellido, nombre o correo electrónico.</p>
+            <input type="text" class="form-control mb-2" placeholder="Apellido, nombre o correo..."
+              id="monitor-search-input" name="q" hx-get="/search_monitor" hx-trigger="keyup changed delay:300ms"
+              hx-target="#search-results" hx-indicator="#search-spinner" autocomplete="off" />
+            <div class="text-center mb-2">
+              <span id="search-spinner" class="htmx-indicator spinner-border spinner-border-sm text-primary"></span>
+            </div>
+            <div id="search-results">
+              <p class="text-center text-muted small pt-2">
+                <i class="bi bi-arrow-up me-1"></i> Escribe para buscar
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /row -->
+  </div><!-- /container -->
+
+
+  <!-- ══ MODAL: IMPORTAR MONITORES ══════════════════════════════════════════ -->
+  <div class="modal fade" id="importMonitorsModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form method="post" action="/import" enctype="multipart/form-data">
+          <div class="modal-header" style="background:var(--brand);color:#fff;">
+            <h5 class="modal-title"><i class="bi bi-people me-2"></i>Importar Excel de Monitores</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info small mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Col <strong>B</strong>=Correo, <strong>C</strong>=Apellidos, <strong>D</strong>=Nombres,
+              <strong>K–O</strong>=Disponibilidad por franja.
+            </div>
+            <label class="form-label fw-semibold">Archivo Excel (.xlsx)</label>
+            <input type="file" name="file" class="form-control" accept=".xlsx" required />
+            <div class="form-text mt-1">La disponibilidad se actualiza. El historial de vigilancias no se borra.</div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success"><i class="bi bi-upload me-1"></i>Importar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ MODAL: GESTIONAR MATERIAS ══════════════════════════════════════════ -->
+  <div class="modal fade" id="subjectsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header" style="background:var(--brand);color:#fff;">
+          <h5 class="modal-title"><i class="bi bi-book me-2"></i>Gestionar Materias</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+
+          <!-- Agregar manualmente -->
+          <h6 class="fw-semibold mb-2">Agregar materia manualmente</h6>
+          <form method="post" action="/subjects/add" class="d-flex gap-2 mb-4">
+            <input type="text" name="name" class="form-control" placeholder="Ej: Cálculo Diferencial" required />
+            <button type="submit" class="btn btn-success text-nowrap">
+              <i class="bi bi-plus-circle me-1"></i>Agregar
+            </button>
+          </form>
+
+          <hr />
+
+          <!-- Importar desde Excel -->
+          <h6 class="fw-semibold mb-2">Importar lista desde Excel</h6>
+          <div class="alert alert-info small mb-2">
+            <i class="bi bi-info-circle me-1"></i>
+            El Excel debe tener los nombres de las materias en la <strong>primera columna (A)</strong>,
+            una por fila. Sin formato especial.
+          </div>
+          <form method="post" action="/subjects/import" enctype="multipart/form-data" class="d-flex gap-2 mb-4">
+            <input type="file" name="file" class="form-control" accept=".xlsx" required />
+            <button type="submit" class="btn btn-info text-white text-nowrap">
+              <i class="bi bi-upload me-1"></i>Importar
+            </button>
+          </form>
+
+          <hr />
+
+          <!-- Lista de materias actuales -->
+          <h6 class="fw-semibold mb-2">Materias registradas ({{ subjects|length }})</h6>
+          {% if subjects %}
+          <div class="row g-2">
+            {% for s in subjects %}
+            <div class="col-md-6">
+              <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light">
+                <span class="small fw-semibold">{{ s }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted small text-center py-3">
+            <i class="bi bi-inbox me-1"></i>No hay materias registradas aún.
+          </p>
+          {% endif %}
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ MODAL: ASIGNAR VIGILANCIA ═══════════════════════════════════════════ -->
+  <div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header" style="background:var(--brand);color:#fff;">
+          <h5 class="modal-title"><i class="bi bi-clipboard2-plus me-2"></i>Asignar Vigilancia</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="fw-semibold mb-3" id="assign-monitor-name"></p>
+
+          <!-- session_key: identifica este parcial -->
+          <input type="hidden" id="assign-session-key" name="session_key" value="" />
+          <!-- Materia (desplegable con mismas opciones) -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Materia</label>
+            <select class="form-select" id="assign-subject" required>
+              <option value="">— Seleccione una materia —</option>
+              {% for s in subjects %}
+              <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+            {% if not subjects %}
+            <div class="form-text text-warning">
+              <i class="bi bi-exclamation-circle me-1"></i>
+              Sin materias. <a href="#" data-bs-dismiss="modal" data-bs-toggle="modal"
+                data-bs-target="#subjectsModal">Agregar ahora</a>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Día</label>
+              <select class="form-select" id="assign-day">
+                {% for d in days %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Franja horaria</label>
+              <select class="form-select" id="assign-slot">
+                {% for s in slots %}
+                <option value="{{ s }}">{{ slot_labels[s] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success fw-semibold" onclick="submitAssign()">
+            <i class="bi bi-check2-circle me-1"></i>Confirmar Asignación
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ── Persistencia de estado entre navegaciones (sessionStorage) ────────────
+    // El filtro activo (materia|día|franja) sirve de clave de almacenamiento.
+    // Así, si la secretaria visita el historial de un monitor y vuelve atrás,
+    // encuentra todo exactamente como lo dejó.
+    const _p = new URLSearchParams(window.location.search);
+    const _filterSubject = _p.get('subject') || '';
+    const _filterDay = _p.get('day') || '';
+    const _filterSlot = _p.get('slot') || '';
+    const _storageBase = 'vs|' + _filterSubject + '|' + _filterDay + '|' + _filterSlot;
+    const _SK_KEY = _storageBase + '|sk';
+    const _ASSIGNED_KEY = _storageBase + '|assigned';
+    const _COUNT_KEY = _storageBase + '|count';
+
+    // Restaurar SESSION_KEY de la sesión anterior (si existe para estos filtros),
+    // o generar uno nuevo y guardarlo.
+    const SESSION_KEY = (function () {
+      const stored = sessionStorage.getItem(_SK_KEY);
+      if (stored) return stored;
+      const ts = Date.now();
+      const key = [_filterSubject, _filterDay, _filterSlot, ts]
+        .join('_').replace(/\s+/g, '-').slice(0, 120);
+      sessionStorage.setItem(_SK_KEY, key);
+      return key;
+    })();
+
+    // Conjunto de IDs de monitores ya asignados en esta sesión (persistido)
+    const assignedInSession = new Set(
+      JSON.parse(sessionStorage.getItem(_ASSIGNED_KEY) || '[]')
+    );
+
+    // ── Al cargar la página: restaurar estado visual ──────────────────────────
+    document.addEventListener('DOMContentLoaded', function () {
+      // Propagar clave al campo oculto del modal
+      document.getElementById('assign-session-key').value = SESSION_KEY;
+
+      // Restaurar botones "Ya asignado"
+      assignedInSession.forEach(function (id) { _markAsAssigned(id, false); });
+
+      // Restaurar banner de sesión si había asignaciones
+      const savedCount = parseInt(sessionStorage.getItem(_COUNT_KEY) || '0', 10);
+      if (savedCount > 0) updateSessionBanner(SESSION_KEY, savedCount);
+    });
+
+    function updateSessionBanner(sessionKey, sessionCount) {
+      const banner = document.getElementById('session-banner');
+      const label = document.getElementById('session-count-label');
+      if (!banner) return;
+      banner.dataset.sessionKey = sessionKey;
+      label.textContent = sessionCount;
+      banner.style.display = 'block';
+      // Persistir el conteo
+      sessionStorage.setItem(_COUNT_KEY, String(sessionCount));
+    }
+
+    function finalizarSesion() {
+      // Solo limpia el estado de la sesión y recarga la página (sin descargar nada)
+      sessionStorage.removeItem(_SK_KEY);
+      sessionStorage.removeItem(_ASSIGNED_KEY);
+      sessionStorage.removeItem(_COUNT_KEY);
+      window.location.href = '/';
+    }
+
+    // Descarga el PDF de la sesión en nueva pestaña (sin recargar la página)
+    function descargarPDF() {
+      const banner = document.getElementById('session-banner');
+      const sk = banner ? banner.dataset.sessionKey : '';
+      if (!sk) return;
+      window.open('/pdf?session=' + encodeURIComponent(sk), '_blank');
+    }
+
+    // Descarga la lista de correos en nueva pestaña (sin recargar la página)
+    function descargarCorreos() {
+      const banner = document.getElementById('session-banner');
+      const sk = banner ? banner.dataset.sessionKey : '';
+      if (!sk) return;
+      window.open('/emails?session=' + encodeURIComponent(sk), '_blank');
+    }
+
+    // ── Nuevo Semestre ────────────────────────────────────────────────────────
+    function resetSemester() {
+      fetch('/reset', { method: 'POST' })
+        .then(r => r.json())
+        .then(() => {
+          // Limpiar también sessionStorage local
+          sessionStorage.clear();
+          window.location.href = '/';
+        })
+        .catch(() => alert('Error al reiniciar. Intenta de nuevo.'));
+    }
+
+    // Habilitar "Borrar todo" solo cuando el input diga exactamente CONFIRMAR
+    document.addEventListener('DOMContentLoaded', function () {
+      const inp = document.getElementById('reset-confirm-input');
+      const btn = document.getElementById('reset-confirm-btn');
+      if (inp && btn) {
+        inp.addEventListener('input', () => {
+          btn.disabled = inp.value.trim() !== 'CONFIRMAR';
+        });
+        // Limpiar el input cada vez que se abre el modal
+        document.getElementById('resetModal').addEventListener('show.bs.modal', () => {
+          inp.value = '';
+          btn.disabled = true;
+        });
+      }
+    });
+
+    // ── Reaccionar al swap de HTMX (botón Deshacer) ──────────────────────────
+    document.body.addEventListener('htmx:afterSwap', function (evt) {
+      const meta = document.getElementById('undo-meta');
+      if (!meta) return;
+
+      const monitorId = meta.dataset.monitorId;
+      const vigilancias = meta.dataset.vigilancias;
+
+      // a) Actualizar badge del contador
+      const badge = document.getElementById('counter-' + monitorId);
+      if (badge) {
+        badge.textContent = vigilancias;
+        badge.classList.add('bump');
+        setTimeout(() => badge.classList.remove('bump'), 500);
+      }
+
+      // b) Re-habilitar el botón "Asignar"
+      const row = document.getElementById('monitor-row-' + monitorId);
+      if (row) {
+        const btn = row.querySelector('button');
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('btn-secondary');
+          btn.classList.add('btn-success');
+          btn.innerHTML = '<i class="bi bi-clipboard2-check me-1"></i>Asignar';
+        }
+      }
+
+      // c) Actualizar assignedInSession y sessionStorage
+      assignedInSession.delete(String(monitorId));
+      sessionStorage.setItem(_ASSIGNED_KEY, JSON.stringify([...assignedInSession]));
+
+      // d) Decrementar el banner de sesión
+      const banner = document.getElementById('session-banner');
+      if (banner && banner.style.display === 'block') {
+        const label = document.getElementById('session-count-label');
+        if (label) {
+          let cnt = parseInt(label.textContent, 10) || 0;
+          if (cnt > 0) cnt--;
+          label.textContent = cnt;
+          sessionStorage.setItem(_COUNT_KEY, String(cnt));
+          if (cnt === 0) banner.style.display = 'none';
+        }
+      }
+    });
+
+    let currentMonitorId = null;
+
+    function prepareAssignModal(btn) {
+      currentMonitorId = btn.dataset.monitorId;
+      document.getElementById('assign-monitor-name').textContent =
+        '👤 Monitor: ' + btn.dataset.monitorName;
+
+      // Leer siempre desde los dropdowns del filtro activo (son pre-llenados por el servidor)
+      // en lugar de data-atributos del botón, que pueden llegar vacíos.
+      const subject = document.getElementById('subject-select')?.value || btn.dataset.filterSubject || '';
+      const day = document.getElementById('day-select')?.value || btn.dataset.filterDay || '';
+      const slot = document.getElementById('slot-select')?.value || btn.dataset.filterSlot || '';
+
+      if (subject) document.getElementById('assign-subject').value = subject;
+      if (day) document.getElementById('assign-day').value = day;
+      if (slot) document.getElementById('assign-slot').value = slot;
+    }
+
+    function submitAssign() {
+      const subjectEl = document.getElementById('assign-subject');
+      const subject = subjectEl.value.trim();
+      if (!subject) {
+        subjectEl.classList.add('is-invalid');
+        return;
+      }
+      subjectEl.classList.remove('is-invalid');
+
+      const day = document.getElementById('assign-day').value;
+      const slot = document.getElementById('assign-slot').value;
+
+      // Cerrar modal INMEDIATAMENTE para no esperar la respuesta del servidor
+      bootstrap.Modal.getInstance(document.getElementById('assignModal')).hide();
+
+      const fd = new FormData();
+      fd.append('monitor_id', currentMonitorId);
+      fd.append('subject', subject);
+      fd.append('day', day);
+      fd.append('slot', slot);
+      fd.append('session_key', SESSION_KEY);
+
+      fetch('/assign', { method: 'POST', body: fd })
+        .then(r => {
+          if (r.status === 409) {
+            // Ya estaba asignado — marcar el botón como tal y salir
+            _markAsAssigned(currentMonitorId);
+            return null;
+          }
+          return r.text();
+        })
+        .then(html => {
+          if (!html) return; // 409, ya manejado
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          // a) Actualizar badge del contador del monitor
+          const newCounter = doc.getElementById('counter-' + currentMonitorId);
+          if (newCounter) {
+            const badge = document.getElementById('counter-' + currentMonitorId);
+            if (badge) {
+              badge.textContent = newCounter.textContent.trim();
+              badge.classList.add('bump');
+              setTimeout(() => badge.classList.remove('bump'), 500);
+            }
+          }
+
+          // b) Actualizar el banner de sesión
+          const sessionInfo = doc.getElementById('session-info');
+          if (sessionInfo) {
+            const sk = sessionInfo.dataset.sessionKey;
+            const cnt = parseInt(sessionInfo.dataset.sessionCount, 10);
+            if (sk && cnt > 0) updateSessionBanner(sk, cnt);
+          }
+
+          // c) Actualizar historial y re-conectar HTMX en los botones nuevos
+          const newHistory = doc.getElementById('history-container'); // ← declarado aquí
+          const histContainer = document.getElementById('history-container');
+          if (newHistory && histContainer) {
+            histContainer.innerHTML = newHistory.innerHTML;
+            htmx.process(histContainer); // re-inicializar hx-delete en los botones de deshacer
+          }
+
+          // d) Deshabilitar el botón de este monitor en la tabla
+          _markAsAssigned(currentMonitorId);
+        })
+        .catch(err => console.error('Error en asignación:', err));
+    }
+
+    /** Marca el botón de un monitor como "Ya asignado".
+    * persist=true → también guarda en sessionStorage (asignación real)
+    * persist=false → solo actualiza el DOM (restauración al cargar la página) */
+    function _markAsAssigned(monitorId, persist) {
+      if (persist === undefined) persist = true;
+      const row = document.getElementById('monitor-row-' + monitorId);
+      if (!row) return;
+      const btn = row.querySelector('button');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.remove('btn-success');
+        btn.classList.add('btn-secondary');
+        btn.innerHTML = '<i class="bi bi-check2-all me-1"></i>Ya asignado';
+      }
+      if (persist) {
+        assignedInSession.add(String(monitorId));
+        sessionStorage.setItem(_ASSIGNED_KEY, JSON.stringify([...assignedInSession]));
+      }
+    }
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,18 @@
+<!-- partials/assign_response.html — devuelto por POST /assign -->
+<!-- El JS en index.html extrae los IDs necesarios -->
+
+<!-- Contador del monitor actualizado -->
+<span id="counter-{{ monitor.id }}" class="badge-vigilancias">
+    {{ monitor.current_total_vigilancias }}
+</span>
+
+<!-- Resumen de la sesión actual (leído por updateSessionBanner en index.html) -->
+<div id="session-info" data-session-key="{{ session_key }}" data-session-count="{{ session_count }}">
+</div>
+
+<!-- Tabla de historial actualizada -->
+<div id="history-container">
+    {% with last_assignments=last_assignments, slot_labels=slot_labels %}
+    {% include "partials/history_table.html" %}
+    {% endwith %}
+</div>

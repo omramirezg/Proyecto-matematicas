@@ -1,0 +1,24 @@
+{% if monitors %}
+<div class="list-group" id="search-results-list">
+    {% for m in monitors %}
+    <a href="/monitor/{{ m.id }}" onclick="window.open(this.href,'_blank','noopener'); return false;"
+        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+        id="search-item-{{ m.id }}">
+        <div>
+            <div class="fw-semibold small">{{ m.last_name }}, {{ m.first_name }}</div>
+            <div class="text-muted" style="font-size:.75rem;">{{ m.email }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary rounded-pill" title="Total vigilancias">
+                {{ m.current_total_vigilancias }}
+            </span>
+            <i class="bi bi-arrow-right-circle text-primary"></i>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% elif query %}
+<p class="text-center text-muted small pt-2">
+    <i class="bi bi-person-x me-1"></i>No se encontró ningún monitor con "{{ query }}".
+</p>
+{% endif %}

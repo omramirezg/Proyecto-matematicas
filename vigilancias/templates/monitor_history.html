@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Historial de {{ monitor.last_name }} — Vigilancias</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        :root {
+            --brand: #1a3f6f;
+        }
+
+        body {
+            background: #f0f4f8;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background: var(--brand) !important;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        }
+
+        .card-header {
+            background: var(--brand);
+            color: #fff;
+            border-radius: 12px 12px 0 0 !important;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-dark mb-4">
+        <div class="container-fluid">
+            <a href="javascript:void(0)" onclick="window.close()" class="navbar-brand" style="cursor:pointer;">
+                <i class="bi bi-arrow-left me-2"></i>Volver al Panel
+            </a>
+            <span class="text-white-50 small"><i class="bi bi-journal-check me-1"></i>Sistema de Vigilancias</span>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width:900px;">
+
+        <!-- Perfil del monitor -->
+        <div class="card mb-4">
+            <div class="card-body d-flex align-items-center gap-4 py-4">
+                <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
+                    style="width:72px;height:72px;min-width:72px;">
+                    <i class="bi bi-person-fill fs-2 text-primary"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <h3 class="mb-0 fw-bold">{{ monitor.last_name }}, {{ monitor.first_name }}</h3>
+                    <p class="text-muted mb-0"><i class="bi bi-envelope me-1"></i>{{ monitor.email }}</p>
+                </div>
+                <div class="text-center px-4 py-2 rounded-3" style="background:var(--brand);">
+                    <div class="text-white fw-bold" style="font-size:2.5rem;line-height:1;">
+                        {{ monitor.current_total_vigilancias }}
+                    </div>
+                    <div class="text-white-50 small">Vigilancias<br>asignadas</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen rápido -->
+        {% if assignments %}
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="fs-2 fw-bold text-primary">{{ assignments|length }}</div>
+                        <div class="text-muted small">Total histórico</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="fs-2 fw-bold text-success">
+                            {{ assignments | map(attribute='subject') | unique | list | length }}
+                        </div>
+                        <div class="text-muted small">Materias distintas</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="fs-5 fw-bold text-warning">
+                            {{ assignments[0].assigned_at.strftime('%d/%m/%Y') if assignments[0].assigned_at else '—' }}
+                        </div>
+                        <div class="text-muted small">Última vigilancia</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tabla completa -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table me-2"></i>Registro Completo de Vigilancias</span>
+                <span class="badge bg-light text-dark">{{ assignments|length }} registros</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead style="background:#e8eef5;">
+                            <tr>
+                                <th class="ps-3">#</th>
+                                <th>Materia</th>
+                                <th>Día</th>
+                                <th>Franja Horaria</th>
+                                <th>Fecha de Asignación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if assignments %}
+                            {% for a in assignments %}
+                            <tr>
+                                <td class="ps-3 text-muted small">{{ loop.index }}</td>
+                                <td class="fw-semibold">{{ a.subject }}</td>
+                                <td><span class="badge bg-secondary">{{ a.day }}</span></td>
+                                <td>
+                                    <span class="badge bg-info text-dark">
+                                        {{ slot_labels.get(a.slot, a.slot) }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">
+                                    {% if a.assigned_at %}
+                                    <i class="bi bi-calendar3 me-1"></i>{{ a.assigned_at.strftime('%d/%m/%Y, %H:%M') }}
+                                    {% else %}—{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="table-light fw-bold">
+                                <td colspan="4" class="text-end ps-3">TOTAL:</td>
+                                <td><span class="badge bg-primary fs-6">{{ assignments|length }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    Sin vigilancias asignadas aún.
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 mb-5">
+            <a href="javascript:void(0)" onclick="window.close()" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Volver al Panel
+            </a>
+            <a href="/report" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Reporte CSV</a>
+        </div>
+
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,47 @@
+<!-- partials/history_table.html -->
+<div class="table-responsive">
+    <table class="table table-sm table-hover mb-0" id="history-table">
+        <thead>
+            <tr>
+                <th>Monitor</th>
+                <th>Materia</th>
+                <th>Día</th>
+                <th>Franja</th>
+                <th>Fecha</th>
+                <th class="text-center">Deshacer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if last_assignments %}
+            {% for a in last_assignments %}
+            <tr id="assignment-row-{{ a.id }}">
+                <td><small><strong>{{ a.monitor.last_name }}</strong>, {{ a.monitor.first_name }}</small></td>
+                <td><small class="fw-semibold">{{ a.subject }}</small></td>
+                <td><span class="badge bg-secondary">{{ a.day }}</span></td>
+                <td>
+                    <span class="badge bg-info text-dark">
+                        {% if slot_labels is defined %}{{ slot_labels.get(a.slot, a.slot) }}{% else %}{{ a.slot }}{%
+                        endif %}
+                    </span>
+                </td>
+                <td><small class="text-muted">
+                        {% if a.assigned_at %}{{ a.assigned_at.strftime('%d/%m/%Y %H:%M') }}{% endif %}
+                    </small></td>
+                <td class="text-center">
+                    <button class="btn btn-danger btn-sm" hx-delete="/undo/{{ a.id }}" hx-target="#history-container"
+                        hx-swap="innerHTML" hx-confirm="¿Eliminar esta asignación?">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-3">
+                    <i class="bi bi-clock me-1"></i>No hay asignaciones aún.
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>

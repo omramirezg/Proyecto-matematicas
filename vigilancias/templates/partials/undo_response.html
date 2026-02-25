@@ -1,0 +1,13 @@
+<!-- partials/undo_response.html — devuelto por DELETE /undo/{id} -->
+<!-- hx-target="#history-container" → innerHTML de este fragmento reemplaza el contenedor -->
+<!--
+  En lugar de un <script> inline (que HTMX no ejecuta de forma fiable con innerHTML swap),
+  usamos un <div> oculto con data-atributos. El evento htmx:afterSwap en index.html
+  lo lee y ejecuta las actualizaciones de DOM.
+-->
+<div id="undo-meta" data-monitor-id="{{ monitor.id }}" data-vigilancias="{{ monitor.current_total_vigilancias }}"
+    style="display:none;"></div>
+
+{% with last_assignments=last_assignments, slot_labels=slot_labels %}
+{% include "partials/history_table.html" %}
+{% endwith %}
